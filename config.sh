@@ -559,8 +559,8 @@ dnf install --nogpgcheck -y /llamora-base-dummy.rpm
 rm -rf /llamora-base-dummy.rpm
 dnf copr enable -y beefandpoultry/llamora-base
 
-# fmmpeg
-dnf swap ffmpeg-free ffmpeg --allowerasing
+# fmmpeg from RPM Fusion
+dnf install -y --allowerasing ffmpeg
 
 # Clean DNF metadata/cache so it doesn't add 100+ MB to your SquashFS ISO
 dnf clean all
