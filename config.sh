@@ -460,6 +460,15 @@ wsl-setup --name Fedora-ELN
 fi
 
 #======================================
+# Gate the live installer on internet connectivity
+#--------------------------------------
+if [[ "$kiwi_profiles" == *"Live"* ]] && [[ -x /usr/bin/liveinst ]]; then
+	mv /usr/bin/liveinst /usr/bin/liveinst.real
+	mv /usr/bin/preinstall.sh /usr/bin/liveinst
+	chmod 0755 /usr/bin/liveinst
+fi
+
+#======================================
 # Finalization steps
 #--------------------------------------
 # Inhibit the ldconfig cache generation unit, see rhbz2348669
