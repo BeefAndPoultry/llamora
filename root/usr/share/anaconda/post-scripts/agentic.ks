@@ -7,6 +7,8 @@ rm /etc/skel/.config/kwinrulesrc
 
 # TODO: script to install nvidia drivers, then install llamora-deps, then wait for driver compile to finish, then run upgrade llamora-core
 
-dnf upgrade -y --refresh || true
+dnf upgrade -y --refresh
+
+# if I wait until the update is done, I can run a script from the package to handle nvidia drivers, or just post installation stuff in general outside of the dnf lock
 
 %end

@@ -11,6 +11,19 @@ set -u
 
 REAL_INSTALLER=/usr/bin/liveinst.real
 DIALOG_FIFO=/tmp/preinstall-dialog.fifo
+# /tmp is world-writable and tmpfs on the live image, so it is cleared on
+# reboot; /run would require root to create files here.
+LOCK_FILE=/tmp/llamora-preinstall.lock
+
+# Ensure only one instance shows the dialog at a time (e.g. the installer
+# icon was clicked more than once). The lock lives on an open file descriptor,
+# so it is released automatically when this script exits — even if killed.
+# A second instance exits silently; the running one launches the real
+# installer as soon as connectivity is available.
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+	exit 0
+fi
 
 # dnf check-upgrade exit codes:
 #   0   - nothing to do
