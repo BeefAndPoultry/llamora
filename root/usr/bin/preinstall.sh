@@ -3,12 +3,14 @@
 #
 # The real installer is /usr/bin/liveinst.real (renamed in config.sh at image
 # build time). This script loops `dnf check-upgrade --refresh` until an
-# internet connection is available. While offline it shows a zenity dialog
-# asking the user to connect; the dialog is closed automatically as soon as
-# the check succeeds, and the real installer is launched.
+# internet connection is available. While offline it shows a buttonless
+# zenity progress dialog asking the user to connect; the dialog closes
+# automatically as soon as the check succeeds, and the real installer is
+# launched.
 set -u
 
 REAL_INSTALLER=/usr/bin/liveinst.real
+DIALOG_FIFO=/tmp/preinstall-dialog.fifo
 
 # dnf check-upgrade exit codes:
 #   0   - nothing to do
@@ -24,10 +26,22 @@ internet_ok() {
 }
 
 show_dialog() {
-	zenity --warning \
+	rm -f "$DIALOG_FIFO"
+	mkfifo "$DIALOG_FIFO"
+	# Buttonless dialog: --no-cancel hides the only button, --auto-close
+	# dismisses it once "100" is written to its stdin (the FIFO below).
+	zenity --progress \
+		--pulsate \
+		--no-cancel \
+		--auto-close \
 		--title="Internet connection required" \
 		--width=420 \
-		--text="The Llamora installer needs an internet connection.\n\nPlease connect to a network and try again."
+		--text="The Llamora installer needs an internet connection.\n\nPlease connect to a network. This window will close automatically once the connection is available." \
+		<"$DIALOG_FIFO" &
+	DIALOG_PID=$!
+	# Hold the FIFO's write end open (fd 3) so zenity never sees EOF.
+	# Writing "100" to fd 3 closes the dialog gracefully.
+	exec 3>"$DIALOG_FIFO"
 }
 
 # Already online? Skip straight to the installer.
@@ -36,21 +50,17 @@ if internet_ok; then
 fi
 
 while ! internet_ok; do
-	# Background watchdog: kills the dialog the moment connectivity returns,
-	# so the popup closes itself without user interaction.
-	(
-		while ! internet_ok; do
-			sleep 5
-		done
-		pkill -x zenity 2>/dev/null
-	) &
-	watchdog_pid=$!
-
-	show_dialog || true
-
-	kill "$watchdog_pid" 2>/dev/null
-	wait "$watchdog_pid" 2>/dev/null
-	# Dialog closed (user or watchdog): re-check and loop if still offline.
+	show_dialog
+	# Poll until connectivity returns, then tell the dialog to auto-close.
+	while ! internet_ok; do
+		sleep 5
+	done
+	echo 100 >&3
+	exec 3>&-
+	wait "$DIALOG_PID" 2>/dev/null
+	rm -f "$DIALOG_FIFO"
+	# If the user closed the dialog via the window manager while still
+	# offline, the loop simply shows it again.
 done
 
 exec "$REAL_INSTALLER" "$@"
