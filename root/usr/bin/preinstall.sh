@@ -25,6 +25,12 @@ if ! flock -n 9; then
 	exit 0
 fi
 
+# Alt+F4 / closing the zenity window kills the dialog without stopping
+# this script, so check its liveness while polling and show it again.
+dialog_alive() {
+	kill -0 "$DIALOG_PID" 2>/dev/null
+}
+
 # dnf check-upgrade exit codes:
 #   0   - nothing to do
 #   100 - updates available (still fine: repos were refreshed)
@@ -62,18 +68,24 @@ if internet_ok; then
 	exec "$REAL_INSTALLER" "$@"
 fi
 
+show_dialog
+# Poll until connectivity returns, then tell the dialog to auto-close.
 while ! internet_ok; do
-	show_dialog
-	# Poll until connectivity returns, then tell the dialog to auto-close.
-	while ! internet_ok; do
+	if ! dialog_alive; then
+		# The user killed the dialog (e.g. Alt+F4) while still
+		# offline. Show it again so they keep the guidance.
+		rm -f "$DIALOG_FIFO"
+		exec 3>&-
+		show_dialog
+	else
 		sleep 5
-	done
-	echo 100 >&3
-	exec 3>&-
-	wait "$DIALOG_PID" 2>/dev/null
-	rm -f "$DIALOG_FIFO"
-	# If the user closed the dialog via the window manager while still
-	# offline, the loop simply shows it again.
+	fi
 done
+echo 100 >&3
+exec 3>&-
+wait "$DIALOG_PID" 2>/dev/null
+rm -f "$DIALOG_FIFO"
+# If the user closed the dialog via the window manager while still
+# offline, the loop simply shows it again.
 
 exec "$REAL_INSTALLER" "$@"
