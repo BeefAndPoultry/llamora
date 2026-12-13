@@ -63,29 +63,23 @@ show_dialog() {
 	exec 3>"$DIALOG_FIFO"
 }
 
-# Already online? Skip straight to the installer.
-if internet_ok; then
-	exec "$REAL_INSTALLER" "$@"
-fi
-
+# Show the dialog immediately, otherwise the delay is awkward.
 show_dialog
-# Poll until connectivity returns, then tell the dialog to auto-close.
-while ! internet_ok; do
-	if ! dialog_alive; then
-		# The user killed the dialog (e.g. Alt+F4) while still
-		# offline. Show it again so they keep the guidance.
-		rm -f "$DIALOG_FIFO"
-		exec 3>&-
-		show_dialog
-	else
-		sleep 5
-	fi
-done
+
+# Launch the real installer in the background immediately so it can start
+# initializing while the connectivity check runs. This hides the startup
+# loading delay from the user.
+"$REAL_INSTALLER" "$@" &
+INSTALLER_PID=$!
+
+# Give the installer a moment to initialize before closing the dialog.
+sleep 3
+
+# Tell the dialog to auto-close since the installer is already running.
 echo 100 >&3
 exec 3>&-
 wait "$DIALOG_PID" 2>/dev/null
 rm -f "$DIALOG_FIFO"
-# If the user closed the dialog via the window manager while still
-# offline, the loop simply shows it again.
 
-exec "$REAL_INSTALLER" "$@"
+# Wait for the installer to finish.
+wait "$INSTALLER_PID"
