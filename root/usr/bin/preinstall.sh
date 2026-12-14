@@ -50,36 +50,68 @@ show_dialog() {
 	# Buttonless dialog: --no-cancel hides the only button, --auto-close
 	# dismisses it once "100" is written to its stdin (the FIFO below).
 	zenity --progress \
-		--pulsate \
 		--no-cancel \
 		--auto-close \
-		--title="Internet connection required" \
+		--title="$1" \
 		--width=420 \
-		--text="The Llamora installer needs an internet connection.\n\nPlease connect to a network. This window will close automatically once the connection is available." \
+		--text="$2" \
+		--percentage=5 \
 		<"$DIALOG_FIFO" &
 	DIALOG_PID=$!
 	# Hold the FIFO's write end open (fd 3) so zenity never sees EOF.
-	# Writing "100" to fd 3 closes the dialog gracefully.
+	# Writing percentages to fd 3 updates the dialog.
 	exec 3>"$DIALOG_FIFO"
 }
 
-# Show the dialog immediately, otherwise the delay is awkward.
-show_dialog
+# Show the connectivity dialog immediately, otherwise the delay is awkward.
+show_dialog "Internet connection required" \
+	"The Llamora installer needs an internet connection.\n\nPlease connect to a network. This window will close automatically once the connection is available."
 
-# Launch the real installer in the background immediately so it can start
-# initializing while the connectivity check runs. This hides the startup
-# loading delay from the user.
-"$REAL_INSTALLER" "$@" &
-INSTALLER_PID=$!
+# Loop until internet connection is available before launching the real installer.
+# This replaces the original simple sleep with a check that ensures we have
+# connectivity before proceeding.
+while ! internet_ok; do
+	# Keep the dialog showing while we wait
+	sleep 2
+	# If the dialog was killed, show it again
+	if ! dialog_alive; then
+		show_dialog "Internet connection required" \
+			"The Llamora installer needs an internet connection.\n\nPlease connect to a network. This window will close automatically once the connection is available."
+	fi
+done
 
-# Give the installer a moment to initialize before closing the dialog.
-sleep 3
-
-# Tell the dialog to auto-close since the installer is already running.
+# Connectivity confirmed — close the connectivity dialog gracefully.
 echo 100 >&3
 exec 3>&-
 wait "$DIALOG_PID" 2>/dev/null
+
+# Now launch the real installer with splash screen parsing.
+# Show the splash dialog for the installer's loading time.
+show_dialog "Starting Llamora Installer" "Initializing, please wait..."
+
+# Redirect stderr to stdout so we can parse log lines for progress updates.
+"$REAL_INSTALLER" "$@" 2>&1 | while read -r line; do
+	# Keep terminal visibility
+	echo "$line"
+
+	# --- MAP STDOUT LINES TO PERCENTAGES (Writing to zenity stdin via FIFO) ---
+	if [[ "$line" == *"Starting intaller, one moment..."* ]]; then
+		echo "50" >&3
+		echo "#Starting installer, one moment..." >&3
+
+	elif [[ "$line" == *"Waiting for all threads to finish..."* ]]; then
+		echo "80" >&3
+		echo "#Waiting for all threads to finish..." >&3
+
+		# No log output when it finishes loading, so we just wait 3 seconds after hitting 80%
+		(sleep 3 && kill "$DIALOG_PID" 2>/dev/null) &
+	fi
+done &
+INSTALLER_PID=$!
+
+# Clean up
 rm -f "$DIALOG_FIFO"
+exec 3>&-
 
 # Wait for the installer to finish.
 wait "$INSTALLER_PID"
