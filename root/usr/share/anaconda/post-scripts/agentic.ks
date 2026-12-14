@@ -11,6 +11,6 @@ rm /etc/skel/.config/kwinrulesrc
 dnf upgrade -y --refresh
 
 # Run post-upgrade tasks outside of the dnf lock
-/usr/libexec/llamora/llamora-post-upgrade.sh
+/usr/libexec/llamora/llamora-post-upgrade.sh || true
 
 %end
