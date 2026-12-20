@@ -8,8 +8,8 @@ file.
 
 ## What this project is
 
-This repository builds a **mutable (traditional `dnf`-based) Fedora distro**
-with an agentic layer on top. The stack, from bottom to top, is:
+This repository builds a **mutable (traditional `dnf`-based) Fedora-based
+distro** with an agentic layer on top. The stack, from bottom to top, is:
 
 1. A KIWI NG-built Fedora base image (KDE Plasma desktop, slimmed live ISO).
 2. [llama.cpp](https://github.com/ggml-org/llama.cpp) running as a **systemd
@@ -142,6 +142,9 @@ uncommenting that line.
 │   ├── etc/xdg/autostart/agentic-firstboot-ui.desktop
 │   ├── usr/local/bin/agentic-firstboot-ui.sh  # zenity progress watcher
 │   ├── usr/local/libexec/agentic-firstboot.sh # Installed-system first-boot worker
+│   ├── usr/lib/fedora-release       # Release branding: "Llamora Linux release 45"
+│   ├── usr/lib/os-release           # Release branding: full Llamora os-release
+│   ├── usr/lib/system-release-cpe   # Release branding: cpe:/o:llamora:llamora:45
 │   └── usr/share/anaconda/post-scripts/agentic.ks
 ├── scripts/               # Config integrity checker + KIWI format generators
 ├── tmt/                   # Upstream tmt plans (mostly inherited, not agentic-specific)
@@ -232,6 +235,10 @@ in **at first upgrade**, not baked into the ISO. The ISO itself stays slim.
   preselects the btrfs partitioning scheme (including a `/swap` subvolume used
   by llamora-base's zswap setup); `root/etc/fstab.script` and
   `root/etc/dracut.conf.d/99-erofs.conf` tune the live filesystem.
+- Release branding: `root/usr/lib/os-release`, `root/usr/lib/fedora-release`,
+  and `root/usr/lib/system-release-cpe` carry the Llamora identity into the ISO
+  (the overlay runs after package installation, so they win over
+  `fedora-release-common`).
 
 ## The agentic stack in detail
 
@@ -311,7 +318,7 @@ the **llamora-base** repo and are installed by its RPM:
   (`plugins/ksystemstats-llamacpp/`, built by llamora-base's spec via CMake
   into `/usr/lib64/qt6/plugins/ksystemstats/`) plus its
   `llama-monitor.page` skeleton.
-- `kwin-bridge` (KWin/Script, issue #49) — installed to
+- `kwin-bridge` (KWin/Script, issue #4) — installed to
   `/usr/share/kwin-scripts/kwin-bridge/` but **opt-in** via
   `install-kwin-bridge.sh`; never auto-enabled.
 
