@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Llamora"
+            }
+        ],
+        "Category": "",
+        "Description": "Llamora dark look and feel",
+        "Id": "org.llamora.desktop",
+        "License": "GPLv2+",
+        "Name": "Llamora",
+        "Website": "https://github.com/llamora"
+    }
+}

@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Llamora"
+            }
+        ],
+        "Id": "Llamora",
+        "Name": "Llamora",
+        "License": "CC-BY-SA-4.0"
+    }
+}
