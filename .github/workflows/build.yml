@@ -1,4 +1,4 @@
-name: Build Custom Fedora ISO
+name: Build Custom Llamora ISO
 
 on:
   workflow_dispatch:
