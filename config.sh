@@ -588,9 +588,4 @@ echo '%include /usr/share/anaconda/post-scripts/agentic.ks' >> /usr/share/anacon
 
 cat /var/log/largest-packages.txt
 
-# Run agentic first-boot setup immediately at next boot (no 2-min timer delay).
-# The service waits for network-online.target itself, so enabling the service
-# directly is safe and starts setup as soon as multi-user.target is reached.
-systemctl enable agentic-firstboot.service
-
 exit 0

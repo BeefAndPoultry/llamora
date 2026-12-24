@@ -66,16 +66,24 @@ show_dialog() {
 # Show the dialog immediately, otherwise the delay is awkward.
 show_dialog
 
-# Launch the real installer in the background immediately so it can start
-# initializing while the connectivity check runs. This hides the startup
-# loading delay from the user.
+# Wait for an internet connection before launching the real installer.
+while ! internet_ok; do
+	# The user may have closed the dialog (Alt+F4); show it again.
+	if ! dialog_alive; then
+		show_dialog
+	fi
+	sleep 3
+done
+
+# Launch the real installer now that connectivity is available.
 "$REAL_INSTALLER" "$@" &
 INSTALLER_PID=$!
 
 # Give the installer a moment to initialize before closing the dialog.
 sleep 3
 
-# Tell the dialog to auto-close since the installer is already running.
+# Tell the dialog to auto-close since connectivity is up and the installer
+# is starting.
 echo 100 >&3
 exec 3>&-
 wait "$DIALOG_PID" 2>/dev/null
