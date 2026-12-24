@@ -74,6 +74,7 @@
 		<namedCollection name="hardware-support"/>
 		<package name="linux-firmware"/>
 		<package name="bcm283x-firmware" arch="aarch64"/>
+		<package name="libcanberra-backend-pulse"/>
 
 		<package name="upower"/> <!-- to show battery level -->
 		<package name="mesa-vulkan-drivers"/>
