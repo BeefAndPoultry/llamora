@@ -137,11 +137,7 @@ uncommenting that line.
 │   ├── etc/anaconda/conf.d/99-agentic.conf    # Anaconda btrfs scheme + partitioning
 │   ├── etc/dracut.conf.d/99-erofs.conf
 │   ├── etc/skel/.config/kwinrulesrc           # Removed by the anaconda post-script
-│   ├── etc/systemd/system/agentic-firstboot.service
 │   ├── etc/xdg/PlasmaDiscoverUpdates          # Automatic/immediate updates system-wide
-│   ├── etc/xdg/autostart/agentic-firstboot-ui.desktop
-│   ├── usr/local/bin/agentic-firstboot-ui.sh  # zenity progress watcher
-│   ├── usr/local/libexec/agentic-firstboot.sh # Installed-system first-boot worker
 │   └── usr/share/anaconda/post-scripts/agentic.ks
 ├── scripts/               # Config integrity checker + KIWI format generators
 ├── tmt/                   # Upstream tmt plans (mostly inherited, not agentic-specific)
@@ -154,8 +150,8 @@ uncommenting that line.
 The image ships a **dummy** `llamora-base` RPM built from
 [`dummy.spec`](dummy.spec) — version `0.0.1`, empty `%files`, no scripts. Its
 only job is to occupy the package name so that the first `dnf upgrade` (which
-runs during the anaconda post-install and/or the installed-system first boot)
-replaces it with the **real** `llamora-base` from the Copr repo
+runs during the anaconda post-install) replaces it with the **real**
+`llamora-base` from the Copr repo
 `beefandpoultry/llamora-base`.
 
 The wiring lives in [`config.sh`](config.sh) (tail of the script, which runs
@@ -173,8 +169,7 @@ dnf clean all
 It also installs the RPM Fusion release RPMs, appends
 `%include /usr/share/anaconda/post-scripts/agentic.ks` to anaconda's
 `interactive-defaults.ks` (so installed systems run the same post-install
-upgrade), logs the 100 largest packages to `/var/log/largest-packages.txt`, and
-enables `agentic-firstboot.service`.
+upgrade), and logs the 100 largest packages to `/var/log/largest-packages.txt`.
 
 Consequences for contributors:
 
@@ -236,54 +231,15 @@ in **at first upgrade**, not baked into the ISO. The ISO itself stays slim.
 ## The agentic stack in detail
 
 The full runtime stack is documented in the **llamora-base** repo's
-`AGENTS.md`. What lives in *this* repo is the ISO-side glue: the live ISO's
-first-boot orchestration, the anaconda post-install, and the PlasmaDiscover
-defaults.
+`AGENTS.md`. What lives in *this* repo is the ISO-side glue: the anaconda
+post-install and the PlasmaDiscover defaults.
 
-### First boot on an installed system — `agentic-firstboot`
-
-[`root/etc/systemd/system/agentic-firstboot.service`](root/etc/systemd/system/agentic-firstboot.service)
-runs on installed systems only (`ConditionKernelCommandLine=!rd.live.image`),
-as a oneshot that waits for `network-online.target` (and `RestartSec=5min` so a
-failed run retries). It executes
-[`root/usr/local/libexec/agentic-firstboot.sh`](root/usr/local/libexec/agentic-firstboot.sh),
-which:
-
-1. Waits for network connectivity, then runs `dnf upgrade` — this is where the
-   dummy `llamora-base` is replaced by the **real** RPM from Copr, whose `%post`
-   then performs the first-time setup (snapper, zswap, API key, llama-server
-   enablement, pi config sync, desktop shortcuts — see llamora-base's
-   `AGENTS.md`).
-2. Writes progress atomically to `/run/agentic-firstboot-progress` via
-   `set_progress <percent> "message"` (temp file + `chmod` + `mv`), with an
-   `EXIT` trap removing the file so reboots never show a stale popup.
-3. Drops a completion marker at `/var/lib/agentic/firstboot-complete`.
-
-The same `agentic.ks` anaconda post-script (installed via the
-`%include` appended in `config.sh`) performs the equivalent upgrade during the
-installer's post-install phase.
-
-### First-boot progress UI
-
-While `agentic-firstboot.service` runs its (slow) first-boot setup, a progress
-bar gives users live visibility. The root service and the user's graphical
-session are decoupled through the atomic status file in `/run/`:
-
-* **Producer** (`root/usr/local/libexec/agentic-firstboot.sh`): writes
-  percentage (line 1) + message (line 2) to `/run/agentic-firstboot-progress`
-  (`0644`) via temp-file + `chmod` + `mv`. It is called before each major setup
-  stage (5→100).
-* **Watcher** (`root/usr/local/bin/agentic-firstboot-ui.sh`, `0755`):
-  on KDE login it exits immediately if the status file is absent (~2 ms
-  overhead). Otherwise it opens a **zenity** progress window and polls the file
-  every 0.5 s, updating bar and label. Closing the window breaks the loop
-  cleanly without disturbing the producer.
-* **Autostart** (`root/etc/xdg/autostart/agentic-firstboot-ui.desktop`,
-  `0644`): launches the watcher, `OnlyShowIn=KDE;`.
-
-Using `/run/` (not `/tmp/`) avoids systemd `PrivateTmp` isolation and survives
-logouts, user switches and concurrent sessions, so logging out and back in
-mid-setup re-attaches to the active progress.
+The `agentic.ks` anaconda post-script (installed via the `%include` appended in
+`config.sh`) runs the `dnf upgrade` during the installer's post-install phase —
+this is where the dummy `llamora-base` is replaced by the **real** RPM from
+Copr, whose `%post` then performs the first-time setup (snapper, zswap, API
+key, llama-server enablement, pi config sync, desktop shortcuts — see
+llamora-base's `AGENTS.md`).
 
 ### Where the llama-server pieces live (llamora-base)
 
@@ -291,19 +247,19 @@ For reference, the pieces contributors used to find in this repo now live in
 the **llamora-base** repo and are installed by its RPM:
 
 - `llama-server.service` + `/etc/sysconfig/llama-server` (host `127.0.0.1`,
-  port **9931**, `LLAMA_PRESET=/var/lib/llama-cpp/models.ini`,
+  port **9931**, `LLAMA_PRESET=/var/lib/llamora/models.ini`,
   `LLAMA_ARGS="--metrics --slots --models-max 1"`; `DynamicUser=yes`,
-  `StateDirectory=llama-cpp`, `Nice=19`).
+  `CacheDirectory=llama-server`, `Nice=19`).
 - `llama-cpp-launcher.sh` — refuses to start without a populated
   `models.ini`, adds `--api-key-file /etc/llama-cpp/apikey` when the key
   exists, and `exec`s `llama-server` on loopback.
 - `llama-cpp-populate-models.py` — picks a model tier from detected RAM/VRAM
   (with `/etc/llamora/models-override.conf` overrides) and writes
-  `/var/lib/llama-cpp/models.ini`; run as the service's `ExecStartPre`.
+  `/var/lib/llamora/models.ini`; run as the service's `ExecStartPre` (as root,
+  via `+`).
 - `pi-config-sync.py` — writes `~/.pi/agent/{auth,models,settings}.json` from
   the apikey + sysconfig + models.ini; run as root via `ExecStartPre=+` and
-  re-run per KDE login via the `pi-config-sync.desktop` autostart entry
-  (`Exec=/usr/bin/python3 /usr/libexec/llamora/pi-config-sync.py`).
+  re-run per KDE login via the `/etc/profile.d/llamora-on-login.sh` hook.
 - `generate_key.py` — the API key generator, installed to
   `/usr/libexec/llamora/generate_key.py`; the key lands in
   `/etc/llama-cpp/apikey` (world-readable; the server binds loopback only).

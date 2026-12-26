@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Llamora First-Boot Progress
-Exec=/usr/local/bin/agentic-firstboot-ui.sh
-OnlyShowIn=KDE;
-NoDisplay=true
