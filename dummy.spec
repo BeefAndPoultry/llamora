@@ -2,7 +2,7 @@ Name:           llamora-base
 Version:        0.0.1
 Release:        1
 Summary:        Dummy placeholder package
-License:        GPL-3.0-only
+License:        AGPL-3.0-only
 Vendor:         Fedora Copr - user beefandpoultry
 
 %description
