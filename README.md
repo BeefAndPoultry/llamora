@@ -1,6 +1,8 @@
 # Llamora
 
-An agentic Linux distro based on Fedora KDE, llama.cpp, and pi coding agent. Don't install this yet, we're still pre-alpha.
+An agentic Linux distro based on Fedora KDE, llama.cpp, and pi coding agent. The AI runs locally, fully private and under your control.
+
+Don't install this yet, we're still pre-alpha.
 
 [Download the ISO here.](https://github.com/BeefAndPoultry/llamora/releases/latest)
 
