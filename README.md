@@ -2,6 +2,8 @@
 
 An agentic Linux distro based on Fedora KDE, llama.cpp, and pi coding agent. Don't install this yet, we're still pre-alpha.
 
+[Download the ISO here.](https://github.com/BeefAndPoultry/llamora/releases/latest)
+
 Minimum Requirements:
 - 2GHz dual core Intel or AMD processor
 - Memory: 8 GB RAM
