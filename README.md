@@ -22,7 +22,7 @@ In order to keep the ISO size under GitHub's 2GB limit, most packages are downlo
 
 Automatically installs Nvidia drivers when necessary, llama.cpp, pi agent, and CLI tools to allow the agent to do things like working with videos, images, and documents. Uses Btrfs with snapshots, zswap, pi agent, and KDE AI Chat widget.
 
-<a href="https://liberapay.com/BeefAndPoultry/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a>
+<a href="https://liberapay.com/Llamora/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a>
 
 ## Important file locations
 
