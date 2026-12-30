@@ -14,6 +14,10 @@ Recommended Hardware:
 - Graphics: Modern Vulkan GPU/iGPU/APU
 - 256 GB NVMe SSD
 
+In order to keep the ISO size under GitHub's 2GB limit, most packages are downloaded during the end of the installation process. Please be aware this may take some time as it downloads and installs multiple gigabytes.
+
+Automatically installs Nvidia drivers when necessary, llama.cpp, pi agent, and CLI tools to allow the agent to do things like working with videos, images, and documents. Uses Btrfs with snapshots, zswap, pi agent, and KDE AI Chat widget.
+
 ## Important file locations
 
 Installed systems get the runtime stack from the [`llamora-base`](https://copr.fedorainfracloud.org/coprs/beefandpoultry/llamora-base) RPM. Key files:
@@ -51,18 +55,3 @@ Written by `pi-config-sync.py` (runs on service start, every package update, and
 | `/var/lib/llamora/.initialized` | First-install marker (dispatches first-install vs. update hooks) |
 | `/etc/systemd/system/llama-server.service` | The llama-server systemd unit |
 | `/usr/libexec/llamora/` | Runtime scripts (launcher, model populate, pi-config-sync, key generator, …) |
-
-## Licensing
-
-This is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, under version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program. If not, see <http://www.gnu.org/licenses/>.
