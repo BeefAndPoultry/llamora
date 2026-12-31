@@ -138,6 +138,7 @@ uncommenting that line.
 │   ├── etc/dracut.conf.d/99-erofs.conf
 │   ├── etc/skel/.config/kwinrulesrc           # Removed by the anaconda post-script
 │   ├── etc/xdg/PlasmaDiscoverUpdates          # Automatic/immediate updates system-wide
+│   ├── usr/bin/preinstall.sh         # Internet-gated live-installer wrapper (see below)
 │   ├── usr/lib/fedora-release       # Release branding: "Llamora Linux release 45"
 │   ├── usr/lib/os-release           # Release branding: full Llamora os-release
 │   ├── usr/lib/system-release-cpe   # Release branding: cpe:/o:llamora:llamora:45
@@ -234,12 +235,58 @@ in **at first upgrade**, not baked into the ISO. The ISO itself stays slim.
   and `root/usr/lib/system-release-cpe` carry the Llamora identity into the ISO
   (the overlay runs after package installation, so they win over
   `fedora-release-common`).
+- [`root/usr/bin/preinstall.sh`](root/usr/bin/preinstall.sh) is the live
+  installer's internet-connection gate; `config.sh` installs it as
+  `/usr/bin/liveinst` on Live profiles. See *The live installer's
+  connectivity gate* under [The agentic stack in detail](#the-agentic-stack-in-detail)
+  for how it works before editing it.
 
 ## The agentic stack in detail
 
 The full runtime stack is documented in the **llamora-base** repo's
-`AGENTS.md`. What lives in *this* repo is the ISO-side glue: the anaconda
-post-install and the PlasmaDiscover defaults.
+`AGENTS.md`. What lives in *this* repo is the ISO-side glue: the live
+installer's connectivity gate, the anaconda post-install, and the
+PlasmaDiscover defaults.
+
+### The live installer's connectivity gate — `preinstall.sh`
+
+The live ISO's installer is gated on an internet connection, because the
+first thing an installed system does is replace the dummy `llamora-base`
+RPM with the real one from Copr (see above) — which is impossible offline.
+
+At image build time, [`config.sh`](config.sh) swaps the entry point for Live
+profiles only: the real installer is renamed `/usr/bin/liveinst` →
+`/usr/bin/liveinst.real`, and [`root/usr/bin/preinstall.sh`](root/usr/bin/preinstall.sh)
+moves into its place as `/usr/bin/liveinst` (mode 0755). So every path that
+launches the installer — the KDE kickoff favorite, the autostart entry,
+whatever — transparently goes through the gate.
+
+At runtime, `preinstall.sh`:
+
+1. **Single-instance lock**: takes a non-blocking `flock` on
+   `/tmp/llamora-preinstall.lock` (held on an open fd, so it is released
+   automatically even if the script is killed). A second instance — e.g. the
+   installer icon clicked twice — exits silently instead of stacking dialogs.
+2. **Connectivity dialog**: shows the dialog *immediately* (waiting silently
+   first is awkward), then loops `dnf -q check-upgrade --refresh` every 2 s
+   until it succeeds. Exit codes 0 (nothing to do) and 100 (updates
+   available) both count as "connected"; anything else means no network.
+   The dialog is a buttonless zenity progress window driven through a FIFO
+   (`--no-cancel --auto-close`), so it closes itself the moment connectivity
+   is confirmed; if the user Alt+F4s it, the loop notices via `kill -0` and
+   re-shows it.
+3. **Splash progress for the real installer**: once online, it closes the
+   connectivity dialog and launches `/usr/bin/liveinst.real`, piping its
+   output through a log parser that maps known lines to progress percentages
+   ("Starting intaller, one moment..." → 50%, "Waiting for all threads to
+   finish..." → 80%, then the dialog is killed 3 s later since the installer
+   goes quiet while loading). All installer arguments are passed through
+   unchanged.
+
+Note the dialog plumbing detail: the FIFO's write end is held open on fd 3 so
+zenity never sees EOF, and percentages are written to that fd to update the
+bar. `/tmp` (not `/run`) is used for the lock and FIFO because the script
+runs unprivileged on the live image.
 
 The `agentic.ks` anaconda post-script (installed via the `%include` appended in
 `config.sh`) runs the `dnf upgrade` during the installer's post-install phase —
