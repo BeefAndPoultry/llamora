@@ -1,6 +1,10 @@
 # Llamora
 
-An agentic Linux distro based on Fedora KDE, llama.cpp, and pi coding agent. Don't install this yet, we're still pre-alpha.
+An agentic Linux distro based on Fedora KDE, llama.cpp, and pi coding agent. The AI runs locally, fully private and under your control.
+
+Don't install this yet, we're still pre-alpha.
+
+[Download the ISO here.](https://github.com/BeefAndPoultry/llamora/releases/latest)
 
 Minimum Requirements:
 - 2GHz dual core Intel or AMD processor
@@ -17,6 +21,8 @@ Recommended Hardware:
 In order to keep the ISO size under GitHub's 2GB limit, most packages are downloaded during the end of the installation process. Please be aware this may take some time as it downloads and installs multiple gigabytes.
 
 Automatically installs Nvidia drivers when necessary, llama.cpp, pi agent, and CLI tools to allow the agent to do things like working with videos, images, and documents. Uses Btrfs with snapshots, zswap, pi agent, and KDE AI Chat widget.
+
+<a href="https://liberapay.com/Llamora/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a>
 
 ## Important file locations
 
