@@ -277,11 +277,16 @@ At runtime, `preinstall.sh`:
    re-shows it.
 3. **Splash progress for the real installer**: once online, it closes the
    connectivity dialog and launches `/usr/bin/liveinst.real`, piping its
-   output through a log parser that maps known lines to progress percentages
-   ("Starting installer, one moment..." → 50%, "Waiting for all threads to
-   finish..." → 80%, then the dialog is killed 3 s later since the installer
-   goes quiet while loading). All installer arguments are passed through
-   unchanged.
+   output through a log parser that maps known lines to progress percentages:
+   "Starting installer, one moment..." → 50%, anaconda's startup banner
+   ("anaconda <version> ... started.") → 60%, its log-files note
+   ("installation log files are stored in /tmp ...") → 70%, and the webui
+   installer's browser/threads lines ("Default browser set in ...",
+   "Using default browser ...", "Waiting for all threads to finish...") →
+   80%, after which the dialog is killed 3 s later since the installer goes
+   quiet while loading. Line matching is case-insensitive, so the webui
+   helper's "No default browser set in anaconda.conf ..." fallback matches
+   too. All installer arguments are passed through unchanged.
 
 Note the dialog plumbing detail: the FIFO's write end is held open on fd 3 so
 zenity never sees EOF, and percentages are written to that fd to update the

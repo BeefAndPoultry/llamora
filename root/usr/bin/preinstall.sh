@@ -9,6 +9,10 @@
 # launched.
 set -u
 
+# Match installer log lines case-insensitively: the webui helper emits both
+# "Default browser set in ..." and "No default browser set in ..." variants.
+shopt -s nocasematch
+
 REAL_INSTALLER=/usr/bin/liveinst.real
 DIALOG_FIFO=/tmp/preinstall-dialog.fifo
 # /tmp is world-writable and tmpfs on the live image, so it is cleared on
@@ -90,6 +94,12 @@ wait "$DIALOG_PID" 2>/dev/null
 show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 
 # Redirect stderr to stdout so we can parse log lines for progress updates.
+# Progress ladder (matched case-insensitively):
+#   50%  "Starting installer, one moment..."     — the anaconda launcher
+#   60%  "anaconda <version> ... started."       — anaconda's startup banner
+#   70%  "installation log files are stored..."  — anaconda's startup note
+#   80%  browser picked / threads finished       — the webui installer is
+#                                                 nearly ready to hand over
 "$REAL_INSTALLER" "$@" 2>&1 | while read -r line; do
 	# Keep terminal visibility
 	echo "$line"
@@ -99,7 +109,22 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 		echo "50" >&3
 		echo "#Starting installer, one moment..." >&3
 
-	elif [[ "$line" == *"Waiting for all threads to finish..."* ]]; then
+	elif [[ "$line" == *anaconda*started.* ]]; then
+		# Startup banner, e.g. "anaconda 45.30-1.fc45 for Fedora 45
+		# started." (or the "(pre-release)" variant).
+		echo "60" >&3
+		echo "#Starting the installer..." >&3
+
+	elif [[ "$line" == *"installation log files are stored in /tmp during the installation"* ]]; then
+		# Startup note about where the logs live: real work is starting.
+		echo "70" >&3
+		echo "#Preparing the installation..." >&3
+
+	elif [[ "$line" == *"Waiting for all threads to finish..."* || "$line" == *"default browser set in"* || "$line" == *"using default browser"* ]]; then
+		# The webui installer has picked its browser (webui-desktop) or is
+		# finishing its startup threads: almost there. Matches both the
+		# "Default browser set in anaconda.conf: ..." line and the
+		# "No default browser set in anaconda.conf, using firefox." fallback.
 		echo "80" >&3
 		echo "#Waiting for all threads to finish..." >&3
 
