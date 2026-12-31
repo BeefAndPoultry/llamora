@@ -107,18 +107,18 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 	# --- MAP STDOUT LINES TO PERCENTAGES (Writing to zenity stdin via FIFO) ---
 	if [[ "$line" == *"Starting installer, one moment..."* ]]; then
 		echo "30" >&3
-		echo "#Starting installer, one moment..." >&3
+		echo "#Starting the installer..." >&3
 
 	elif [[ "$line" == *anaconda*started.* ]]; then
 		# Startup banner, e.g. "anaconda 45.30-1.fc45 for Fedora 45
 		# started." (or the "(pre-release)" variant).
 		echo "45" >&3
-		echo "#Starting the installer..." >&3
+		echo "#Loading the installer..." >&3
 
 	elif [[ "$line" == *"installation log files are stored in /tmp during the installation"* ]]; then
 		# Startup note about where the logs live: real work is starting.
 		echo "65" >&3
-		echo "#Preparing the installation..." >&3
+		echo "#Loading components..." >&3
 
 	elif [[ "$line" == *"Waiting for all threads to finish..."* || "$line" == *"default browser set in"* || "$line" == *"using default browser"* ]]; then
 		# The webui installer has picked its browser (webui-desktop) or is
@@ -126,7 +126,7 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 		# "Default browser set in anaconda.conf: ..." line and the
 		# "No default browser set in anaconda.conf, using firefox." fallback.
 		echo "80" >&3
-		echo "#Finishing loading..." >&3
+		echo "#Almost done loading..." >&3
 
 		# No log output when it finishes loading, so we just wait 3 seconds after hitting 80%
 		(sleep 3 && kill "$DIALOG_PID" 2>/dev/null) &
