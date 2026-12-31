@@ -326,7 +326,7 @@ the **llamora-base** repo and are installed by its RPM:
   (`plugins/ksystemstats-llamacpp/`, built by llamora-base's spec via CMake
   into `/usr/lib64/qt6/plugins/ksystemstats/`) plus its
   `llama-monitor.page` skeleton.
-- `kwin-bridge` (KWin/Script, issue #4) — installed to
+- `kwin-bridge` (KWin/Script, llamora-base#4) — installed to
   `/usr/share/kwin-scripts/kwin-bridge/` but **opt-in** via
   `install-kwin-bridge.sh`; never auto-enabled.
 
