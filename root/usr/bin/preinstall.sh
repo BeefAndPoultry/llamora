@@ -95,7 +95,7 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 	echo "$line"
 
 	# --- MAP STDOUT LINES TO PERCENTAGES (Writing to zenity stdin via FIFO) ---
-	if [[ "$line" == *"Starting intaller, one moment..."* ]]; then
+	if [[ "$line" == *"Starting installer, one moment..."* ]]; then
 		echo "50" >&3
 		echo "#Starting installer, one moment..." >&3
 

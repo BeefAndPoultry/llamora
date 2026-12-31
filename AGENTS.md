@@ -278,7 +278,7 @@ At runtime, `preinstall.sh`:
 3. **Splash progress for the real installer**: once online, it closes the
    connectivity dialog and launches `/usr/bin/liveinst.real`, piping its
    output through a log parser that maps known lines to progress percentages
-   ("Starting intaller, one moment..." → 50%, "Waiting for all threads to
+   ("Starting installer, one moment..." → 50%, "Waiting for all threads to
    finish..." → 80%, then the dialog is killed 3 s later since the installer
    goes quiet while loading). All installer arguments are passed through
    unchanged.
