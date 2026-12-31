@@ -95,9 +95,9 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 
 # Redirect stderr to stdout so we can parse log lines for progress updates.
 # Progress ladder (matched case-insensitively):
-#   50%  "Starting installer, one moment..."     — the anaconda launcher
-#   60%  "anaconda <version> ... started."       — anaconda's startup banner
-#   70%  "installation log files are stored..."  — anaconda's startup note
+#   30%  "Starting installer, one moment..."     — the anaconda launcher
+#   45%  "anaconda <version> ... started."       — anaconda's startup banner
+#   65%  "installation log files are stored..."  — anaconda's startup note
 #   80%  browser picked / threads finished       — the webui installer is
 #                                                 nearly ready to hand over
 "$REAL_INSTALLER" "$@" 2>&1 | while read -r line; do
@@ -106,18 +106,18 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 
 	# --- MAP STDOUT LINES TO PERCENTAGES (Writing to zenity stdin via FIFO) ---
 	if [[ "$line" == *"Starting installer, one moment..."* ]]; then
-		echo "50" >&3
+		echo "30" >&3
 		echo "#Starting installer, one moment..." >&3
 
 	elif [[ "$line" == *anaconda*started.* ]]; then
 		# Startup banner, e.g. "anaconda 45.30-1.fc45 for Fedora 45
 		# started." (or the "(pre-release)" variant).
-		echo "60" >&3
+		echo "45" >&3
 		echo "#Starting the installer..." >&3
 
 	elif [[ "$line" == *"installation log files are stored in /tmp during the installation"* ]]; then
 		# Startup note about where the logs live: real work is starting.
-		echo "70" >&3
+		echo "65" >&3
 		echo "#Preparing the installation..." >&3
 
 	elif [[ "$line" == *"Waiting for all threads to finish..."* || "$line" == *"default browser set in"* || "$line" == *"using default browser"* ]]; then

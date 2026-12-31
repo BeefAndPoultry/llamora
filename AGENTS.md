@@ -278,9 +278,9 @@ At runtime, `preinstall.sh`:
 3. **Splash progress for the real installer**: once online, it closes the
    connectivity dialog and launches `/usr/bin/liveinst.real`, piping its
    output through a log parser that maps known lines to progress percentages:
-   "Starting installer, one moment..." → 50%, anaconda's startup banner
-   ("anaconda <version> ... started.") → 60%, its log-files note
-   ("installation log files are stored in /tmp ...") → 70%, and the webui
+   "Starting installer, one moment..." → 30%, anaconda's startup banner
+   ("anaconda <version> ... started.") → 45%, its log-files note
+   ("installation log files are stored in /tmp ...") → 65%, and the webui
    installer's browser/threads lines ("Default browser set in ...",
    "Using default browser ...", "Waiting for all threads to finish...") →
    80%, after which the dialog is killed 3 s later since the installer goes
