@@ -126,7 +126,7 @@ show_dialog "Starting Llamora Installer" "Initializing, please wait..."
 		# "Default browser set in anaconda.conf: ..." line and the
 		# "No default browser set in anaconda.conf, using firefox." fallback.
 		echo "80" >&3
-		echo "#Waiting for all threads to finish..." >&3
+		echo "#Finishing loading..." >&3
 
 		# No log output when it finishes loading, so we just wait 3 seconds after hitting 80%
 		(sleep 3 && kill "$DIALOG_PID" 2>/dev/null) &
